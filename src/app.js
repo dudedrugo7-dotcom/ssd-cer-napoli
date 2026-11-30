@@ -55,7 +55,7 @@ const CLASSE_NOME = {1:'intervento prioritario', 2:'intervento opportuno', 3:'in
 const REG_NOME = ['dato non disponibile', 'idonea', 'ordinaria', 'non idonea'];
 const COND = {3:'Offerta e domanda elevate', 2:'Domanda elevata, offerta contenuta', 1:'Offerta elevata, domanda contenuta', 0:'Fuori dalla prioritizzazione'};
 const COND_BREVE = {3:'coincidono', 2:'solo domanda', 1:'solo offerta', 0:'fuori priorità'};
-const FER_CLASSI = [250, 282, 350, 500];            // FER_100 ×10: <25 · 25–28,2 · 28,2–35 · 35–50 · ≥50
+const FER_CLASSI = [250, 282, 350, 500];            // classi dell'offerta (valori x10), usate per i colori della mappa
 const CO2_T_MWH = 0.33;                              // fattore indicativo, da allineare all'IBE del PAESC
 // descrizioni dei perimetri riportate nella tesi (par. 6.2.5 e 6.3.2)
 const DESCR_TESI = {
@@ -234,7 +234,6 @@ function ivClasse(i){
   return Math.min(2, Math.floor(S.iv[i] / (T / 3)));
 }
 const ivTxt = i => S.iv[i] < 0 ? 'n.d.' : NF1.format(Math.round(S.iv[i] / 10) / 10);
-const ferTxt = i => S.fer[i] < 0 ? 'n.d.' : NF1.format(S.fer[i] / 10);
 
 /* ================================================================ TESTI DINAMICI */
 function attiviTesto(){
@@ -637,7 +636,7 @@ function testoPassoCitta(p, v){
     case 2: return {h:'Step 2 · Classificazione regolatoria del suolo',
       t:`Ogni sezione è colorata per la classe prevalente del DM 21 giugno 2024: aree idonee con iter accelerato, ordinarie con regime ordinario, non idonee (tratteggiate) incompatibili con alcune tipologie di impianto. L'indicatore N<sub>s</sub> pesa le superfici 1, 0,5 e 0. La classe condiziona dove si installa l'impianto, non chi ne beneficia.`};
     case 3: return {h:'Step 3 · Scenario di offerta',
-      t:`La producibilità delle coperture (Eq. 2: E = R · A · c · η · PR) è normalizzata nell'indicatore S<sub>s</sub> e combinata con N<sub>s</sub> nella mappa FER<sub>100</sub> = (N<sub>s</sub> + S<sub>s</sub>)/2. Più scuro significa che lì conviene cominciare a installare. Da FER<sub>100</sub> ${n1(D.meta.fer_alta)}, il 70° percentile delle sezioni abitate, l'offerta è considerata elevata. Le coperture di ERP, patrimonio pubblico e industriale producono ${gwh(t.pv.erp + t.pv.pub + t.pv.ind)} GWh/a ${art(P.c + '%', 'con')} dei tetti.`};
+      t:`La producibilità delle coperture (Eq. 2: E = R · A · c · η · PR) è normalizzata nell'indicatore S<sub>s</sub> e combinata con N<sub>s</sub> nella mappa FER<sub>100</sub> = (N<sub>s</sub> + S<sub>s</sub>)/2. Più scuro significa che lì conviene cominciare a installare. L'offerta è considerata elevata dal 70° percentile delle sezioni abitate. Le coperture di ERP, patrimonio pubblico e industriale producono ${gwh(t.pv.erp + t.pv.pub + t.pv.ind)} GWh/a ${art(P.c + '%', 'con')} dei tetti.`};
     case 4: return {h:'Step 4 · Scenario di domanda',
       t:`L'IVSM<sub>100</sub> misura la vulnerabilità sociale e materiale dei residenti di ogni sezione. Con la soglia ≥ ${P.T} risultano <strong>${n0(c.nV)} sezioni</strong> e <strong>${n0(c.popV)} residenti</strong> (${perc(c.popV / R.popTot * 100)} della popolazione), con un consumo elettrico stimato di <strong>${gwh(t.cons)} GWh/a</strong> a ${n0(P.k)} kWh per abitante.`};
     case 5: if(v === 'cab') return {h:'Step 5 · Classi di priorità delle cabine',
@@ -671,9 +670,9 @@ function renderLegenda(el, p, v, cabJ){
         `<span class="voce"><span class="campione tratteggio" style="background-color:${COL['reg-non']}"></span>non idonea <span class="q">${n0(n[3])}</span></span>` +
         (n[0] ? voce(COL['sez-none'], `dato non disponibile <span class="q">${n0(n[0])}</span>`) : '');
   } else if(p === 3){
-    const nomi = ['meno di 25', '25 – 28,2', '28,2 – 35', '35 – 50', '50 e oltre'];
+    const nomi = ['molto bassa', 'bassa', 'elevata', 'molto elevata', 'massima'];
     const n = [0, 0, 0, 0, 0]; for(const i of iterSez(cabJ)) if(S.ferc[i] >= 0) n[S.ferc[i]]++;
-    h = `<span class="legenda-t">FER<sub>100</sub> = (N<sub>s</sub> + S<sub>s</sub>)/2 · da 28,2 offerta elevata</span>` +
+    h = `<span class="legenda-t">FER<sub>100</sub> = (N<sub>s</sub> + S<sub>s</sub>)/2 · da «elevata» in su: offerta elevata</span>` +
         OFF_COL().map((c, k) => voce(c, `${nomi[k]} <span class="q">${n0(n[k])}</span>`)).join('');
   } else if(p === 4){
     const T = P.T, a = n1(T / 3), b = n1(2 * T / 3);
@@ -685,7 +684,7 @@ function renderLegenda(el, p, v, cabJ){
     h = `<span class="legenda-t">Classe di priorità della cabina (residenti vulnerabili, Jenks)</span>` +
         [1, 2, 3].map(k => voce(PRI_COL(k), `${CLASSE[k]} · ${CLASSE_NOME[k]} <span class="q">${R.cls[k].n} cabine, ${n0(R.cls[k].popV)} vulnerabili</span>`)).join('');
   } else {
-    h = `<span class="legenda-t">Sezioni per condizione (offerta elevata: FER<sub>100</sub> ≥ ${n1(D.meta.fer_alta)} · domanda elevata: IVSM<sub>100</sub> ≥ ${P.T})</span>` +
+    h = `<span class="legenda-t">Sezioni per condizione (offerta elevata: dal 70° percentile · domanda elevata: IVSM<sub>100</sub> ≥ ${P.T})</span>` +
         voce(COL['sez-hh'], `offerta e domanda elevate <span class="q">${n0(z.n[3])}</span>`) +
         voce(COL['sez-lh'], `solo domanda elevata <span class="q">${n0(z.n[2])}</span>`) +
         voce(COL['sez-hl'], `solo offerta elevata <span class="q">${n0(z.n[1])}</span>`) +
@@ -702,7 +701,7 @@ function ttSez(i){
   const c = D.cab[S.cab[i]], p = S.pop[i];
   return `<b>Sezione ${S.id[i]}</b> · cabina ${codice(c.id)}<br>` +
     (p > 0 ? `${n0(p)} residenti · IVSM<sub>100</sub> ${ivTxt(i)}${R.vul[i] ? ' · <b>vulnerabile</b>' : ''}` : 'Sezione non abitata') +
-    `<br>Classe ${REG_NOME[S.reg[i]]} · FER<sub>100</sub> ${ferTxt(i)}<br>${COND[R.cond[i]]}`;
+    `<br>Classe ${REG_NOME[S.reg[i]]}<br>${COND[R.cond[i]]}`;
 }
 function ttCab(j){
   const x = R.cab[j], c = D.cab[j];
@@ -865,11 +864,11 @@ function renderTabellaSez(j, tutte){
   const righe = ids.slice(0, lim).map(i => `<tr>
     <th scope="row"><button type="button" class="btn-riga" data-sez="${S.id[i]}">${S.id[i]}</button></th>
     <td class="r">${S.pop[i] ? n0(S.pop[i]) : 'non abitata'}</td><td class="r">${R.vul[i] ? n0(S.pop[i]) : '—'}</td><td class="r">${ivTxt(i)}</td>
-    <td>${REG_NOME[S.reg[i]]}</td><td class="r">${ferTxt(i)}</td><td class="r">${n1(prod(i))}</td></tr>`).join('');
+    <td>${REG_NOME[S.reg[i]]}</td><td class="r">${n1(prod(i))}</td></tr>`).join('');
   $('#pan-sez').innerHTML = ids.length ? `<div class="tab-wrap"><table class="tab">
       <caption class="sr-only">${COND[q]}: ${ids.length} sezioni</caption>
       <thead><tr><th scope="col">Sezione</th><th scope="col" class="r">Residenti</th><th scope="col" class="r">Vulnerabili</th><th scope="col" class="r">IVSM<sub>100</sub></th>
-        <th scope="col">Classe regolatoria</th><th scope="col" class="r">FER<sub>100</sub></th><th scope="col" class="r">Producibilità attivata (MWh/a)</th></tr></thead>
+        <th scope="col">Classe regolatoria</th><th scope="col" class="r">Producibilità attivata (MWh/a)</th></tr></thead>
       <tbody>${righe}</tbody></table></div>
       ${ids.length > lim ? `<button type="button" class="btn" style="margin-top:10px" data-tutte="1">Mostra tutte le ${n0(ids.length)} sezioni</button>` : ''}`
     : `<p class="vuoto">Nessuna sezione in questa condizione con i parametri attuali.</p>`;
@@ -914,7 +913,7 @@ function testoPassoCab(p, j){
   const n = [0, 0, 0, 0]; for(const i of c.sez) n[S.reg[i]]++;
   switch(p){
     case 2: return {h:'Step 2 · Classificazione regolatoria', t:`${n0(n[1])} sezioni a prevalenza idonea, ${n0(n[2])} ordinaria, ${n0(n[3])} non idonea (tratteggiate). Le non idonee rendono più gravoso l'impianto, ma i loro residenti restano beneficiari della CER.`};
-    case 3: return {h:'Step 3 · Scenario di offerta', t:`FER<sub>100</sub> per sezione: combina idoneità del suolo e producibilità delle coperture. ${n0(x.n[1] + x.n[3])} sezioni hanno offerta elevata (FER<sub>100</sub> ≥ ${n1(D.meta.fer_alta)}).`};
+    case 3: return {h:'Step 3 · Scenario di offerta', t:`FER<sub>100</sub> per sezione: combina idoneità del suolo e producibilità delle coperture. ${n0(x.n[1] + x.n[3])} sezioni hanno offerta elevata.`};
     case 4: return {h:'Step 4 · Scenario di domanda', t:`${n0(x.nV)} sezioni con IVSM<sub>100</sub> ≥ ${P.T}, dove abitano ${n0(x.popV)} residenti vulnerabili: il loro consumo stimato è di ${n0(x.cons)} MWh/a.`};
     default: return {h:'Step 5 · Offerta × domanda', t:`${n0(x.n[3])} sezioni dove offerta e domanda coincidono (${n0(x.pV[3])} vulnerabili), ${n0(x.n[2])} a sola domanda (${n0(x.pV[2])} vulnerabili), ${n0(x.n[1])} a sola offerta: il serbatoio da cui l'energia può raggiungere chi non ha coperture utilizzabili.`};
   }
@@ -993,7 +992,7 @@ function renderIvsm(){
     <p class="formula">IVSM<sub>100</sub> = (EDU<sub>LOW</sub> + EMP<sub>VULN</sub> + FAM<sub>NUM</sub> + OLD<sub>70</sub> + ERP_RES<sub>100</sub>) / 5 &nbsp;(Eq. 4)</p>
     <h3>Dalla soglia alla popolazione vulnerabile</h3>
     <ol>
-      <li>Si fissa una soglia. La tesi usa 60: è il limite inferiore della quarta di cinque classi di ampiezza costante e cade vicino al 95° percentile e alla media più due deviazioni standard. La soglia 70 serve come verifica di sensitività.</li>
+      <li>Si fissa una soglia. La tesi usa 60: è il limite inferiore della quarta di cinque classi di ampiezza costante e cade vicino al 92° percentile e alla media più due deviazioni standard. La soglia 70 serve come verifica di sensitività.</li>
       <li>Sono vulnerabili le sezioni abitate con IVSM<sub>100</sub> uguale o superiore alla soglia.</li>
       <li>La popolazione vulnerabile è la somma dei residenti di quelle sezioni.</li>
       <li>Il consumo da coprire è la popolazione vulnerabile per il consumo elettrico per abitante: 2.441 kWh all'anno nella tesi, la media residenziale di Napoli nel 2020.</li>
@@ -1074,7 +1073,6 @@ function apriSezione(i){
         <dt>Quota idonea</dt><dd>${v10(S.ni[i])}</dd><dt>Quota ordinaria</dt><dd>${v10(S.no[i])}</dd><dt>Quota non idonea</dt><dd>${v10(S.nn[i])}</dd>
         <dt>N<sub>s</sub></dt><dd>${S.ns[i] < 0 ? 'n.d.' : NF1.format(S.ns[i] / 10)}</dd>
         <dt>S<sub>s</sub></dt><dd>${S.ss[i] < 0 ? 'n.d.' : NF1.format(S.ss[i] / 10)}</dd>
-        <dt>FER<sub>100</sub></dt><dd>${ferTxt(i)}</dd>
       </dl></div>
     </div>
     ${righeCop ? `<div><h3>Coperture e producibilità ${art(P.c + '%', 'con')} dei tetti</h3>
@@ -1131,9 +1129,9 @@ function apriScheda(id){
       ${riga('Sezioni a prevalenza non idonea', `${n0(nReg[3])}: impianti sconsigliati; i residenti restano beneficiari`)}
     </tbody></table>
     <h2>5 · Siti per l'installazione</h2>
-    ${siti.length ? `<table class="g"><thead><tr><th scope="col">Sezione</th><th scope="col">Condizione</th><th scope="col">Classe regolatoria</th><th scope="col" class="r">FER<sub>100</sub></th><th scope="col" class="r">MWh/a (ERP, pubblico, industriale)</th></tr></thead>
-      <tbody>${siti.map(o => `<tr><td>${S.id[o.i]}</td><td>${COND_BREVE[R.cond[o.i]]}</td><td>${REG_NOME[S.reg[o.i]]}</td><td class="r">${ferTxt(o.i)}</td><td class="r">${n0(o.mw)}</td></tr>`).join('')}</tbody></table>
-      <p class="f-nota">Sezioni a offerta elevata (FER<sub>100</sub> ≥ ${n1(D.meta.fer_alta)}) fuori dalle aree non idonee, ordinate per producibilità delle coperture istituzionali.</p>`
+    ${siti.length ? `<table class="g"><thead><tr><th scope="col">Sezione</th><th scope="col">Condizione</th><th scope="col">Classe regolatoria</th><th scope="col" class="r">MWh/a (ERP, pubblico, industriale)</th></tr></thead>
+      <tbody>${siti.map(o => `<tr><td>${S.id[o.i]}</td><td>${COND_BREVE[R.cond[o.i]]}</td><td>${REG_NOME[S.reg[o.i]]}</td><td class="r">${n0(o.mw)}</td></tr>`).join('')}</tbody></table>
+      <p class="f-nota">Sezioni a offerta elevata fuori dalle aree non idonee, ordinate per producibilità delle coperture istituzionali.</p>`
       : `<p>Nessuna sezione a offerta elevata con coperture istituzionali fuori dalle aree non idonee: servono aree ordinarie o il residenziale privato.</p>`}
     <h2>6 · Risultati attesi</h2><table><tbody>
       ${riga('Coperture attivate', esc(attiviTesto()))}

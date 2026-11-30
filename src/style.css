@@ -165,8 +165,8 @@ main:focus{outline:none}
 /* il blocco richiesto: popolazione vulnerabile e consumo, letti insieme */
 .kpi-vuln{grid-column:1/-1;border-color:var(--dom-3);background:linear-gradient(180deg,var(--sheet),var(--sheet));position:relative;overflow:hidden}
 .kpi-vuln::before{content:"";position:absolute;inset:0 auto 0 0;width:5px;background:var(--dom-4)}
-.calcolo{display:flex;align-items:flex-end;gap:10px 14px;flex-wrap:wrap}
-.calcolo .op{font-size:var(--fs-xl);font-weight:400;color:var(--ink-3);line-height:1.3}
+.calcolo{display:flex;align-items:flex-start;gap:10px 14px;flex-wrap:wrap}
+.calcolo .op{font-size:var(--fs-xl);font-weight:400;color:var(--ink-3);line-height:1;height:2.625rem;display:flex;align-items:center}
 .calcolo-v{display:flex;flex-direction:column;gap:2px;min-width:0}
 .calcolo-v .kpi-v{font-size:2.5rem}
 .calcolo-v .kpi-s{max-width:28ch}
@@ -448,7 +448,7 @@ dialog::backdrop{background:rgba(12,22,32,.55)}
   .btn-head .lbl-lunga{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
   .btn-head{padding:6px 10px}
   .calcolo{flex-direction:column;align-items:flex-start;gap:2px}
-  .calcolo .op{font-size:var(--fs-l);line-height:1;padding-left:2px}
+  .calcolo .op{font-size:var(--fs-l);line-height:1;padding-left:2px;height:auto}
   .sintesi{grid-template-columns:minmax(0,1fr)}
   .vista-testa h1{font-size:var(--fs-xl)}
   .calcolo-v .kpi-v{font-size:2rem}

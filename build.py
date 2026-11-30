@@ -27,7 +27,7 @@ def font_face():
                       "src:url(data:font/woff2;base64,%s) format('woff2')}" % (peso, b))
     return '\n'.join(regole)
 # indirizzo della versione online della v9 (il link citato nella tesi resta alla v8)
-ONLINE = 'https://dudedrugo7-dotcom.github.io/ssd-cer-napoli/v9/'
+ONLINE = 'https://dudedrugo7-dotcom.github.io/ssd-cer-napoli/v10/'
 LEAFLET_CDN = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js'
 # icona del selettore di sfondo: la CSS di Leaflet punta a un'immagine che qui non c'è
 LAYERS_ICON = ('.leaflet-control-layers-toggle{background-image:url("data:image/svg+xml,'
